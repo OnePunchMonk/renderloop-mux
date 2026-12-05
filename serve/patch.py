@@ -11,6 +11,8 @@ from serve.peft_remap import peft_lora_keys
 from serve.pool import AdapterPool
 
 # CausalWanModel (wan/modules/causal_model.py): self_attn/cross_attn q,k,v,o + ffn Sequential.
+# Mirror train/_common.py LORA_TARGET_MODULES: attn1=self, attn2=cross, ffn — cross uses
+# attn2 keys in safetensors; self_attn + ffn are the stable PEFT paths for CausalWan.
 _LORA_TARGET_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"^blocks\.\d+\.self_attn\.(q|k|v|o)$"),
     re.compile(r"^blocks\.\d+\.cross_attn\.(q|k|v|o)$"),

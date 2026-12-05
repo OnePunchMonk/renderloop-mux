@@ -82,10 +82,10 @@ def run_round(
     spec = apply_stop_method(proposer(llm_client, round_index, snapshot))
 
     est_usd = spec.est_h200_hours * H200_USD_PER_HOUR
-    committed = _committed_usd(memory)
-    if committed + est_usd > HARD_USD_CAP:
+    spent_actual = total_spent_usd(memory)
+    if spent_actual + est_usd > HARD_USD_CAP:
         raise RuntimeError(
-            f"Budget exceeded: committed={committed:.2f}, "
+            f"Budget exceeded: spent_actual={spent_actual:.2f}, "
             f"est_add={est_usd:.2f}, cap={HARD_USD_CAP}"
         )
 
@@ -223,5 +223,10 @@ def run_three_rounds(
 ) -> list[tuple[RunRecord, Decision]]:
     results = []
     for r in (1, 2, 3):
+        spent = total_spent_usd(memory)
+        if spent >= HARD_USD_CAP:
+            raise RuntimeError(
+                f"Budget cap reached before round {r}: spent={spent:.2f}, cap={HARD_USD_CAP:.2f}"
+            )
         results.append(run_round(r, memory, llm_client=llm_client, modal_runner=runner, **kwargs))
     return results

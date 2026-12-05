@@ -8,8 +8,8 @@ import torch
 
 MODEL_ID = "Wan-AI/Wan2.1-T2V-1.3B"
 NUM_FRAMES = 33
-HEIGHT = 832
-WIDTH = 480
+HEIGHT = 480
+WIDTH = 832
 FPS = 16
 
 _RUNTIME: object | None = None
@@ -72,13 +72,21 @@ def generate_clips(
 
         runtime = _load_student()
         pool: AdapterPool = getattr(runtime, "_eval_pool", AdapterPool(num_slots=4, r_max=32))
+        pool_slot = -1
         if lora_path:
             aid = adapter_id_from_path(lora_path)
-            pool.load(aid, lora_path)
+            pool_slot = pool.load(aid, lora_path)
         steps = min(4, num_inference_steps)
         for prompt in prompts:
             for seed in seeds:
-                lat = generate_latents_clip(runtime, prompt, seed, num_frames=num_frames, steps=steps)
+                lat = generate_latents_clip(
+                    runtime,
+                    prompt,
+                    seed,
+                    num_frames=num_frames,
+                    steps=steps,
+                    pool_slot=pool_slot,
+                )
                 clips.append(latents_to_uint8(runtime, lat))
     else:
         raise ValueError(f"model must be 'teacher' or 'student', got {model!r}")

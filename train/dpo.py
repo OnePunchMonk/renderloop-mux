@@ -39,6 +39,9 @@ from train._common import (
 
 DEFAULT_BETA = 5000.0
 DEFAULT_STEPS = 600
+# SPEC LoRA 2 lr is 1e-5; JobSpec.lr defaults to 1e-4 (the LoRA 1 SFT lr), so
+# dpo must not fall back to spec.lr.
+DEFAULT_LR = 1e-5
 VAL_FRACTION = 0.1  # of the train pairs, held out for val_plateau early stop
 
 
@@ -119,7 +122,7 @@ def train(spec: JobSpec, out_dir: str) -> str:
     latent_cache: dict[str, torch.Tensor] = {}  # on-GPU, keyed '<prompt>::<sample>'
 
     beta = float(spec.extra.get("beta", DEFAULT_BETA))
-    lr = float(spec.extra.get("lr", spec.lr))
+    lr = float(spec.extra.get("lr", DEFAULT_LR))
     steps = int(spec.extra.get("steps", spec.steps or DEFAULT_STEPS))
 
     pipeline = load_pipeline()

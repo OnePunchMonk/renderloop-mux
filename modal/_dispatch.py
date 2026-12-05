@@ -74,8 +74,19 @@ def _fitted_env_style_probe(*, persist_dir: str):
         )
 
     clips = load_env_dataset(data_dir, max_clips=120)
+    from data.prompts import BIOMES
+
     train_frames = [frames for frames, _caption in clips]
-    fitted_path = fit_probe(train_frames)
+
+    def _style_label(caption: str) -> int:
+        text = caption.lower()
+        for i, biome in enumerate(BIOMES):
+            if biome in text:
+                return i
+        return 0
+
+    labels = [_style_label(caption) for _frames, caption in clips]
+    fitted_path = fit_probe(train_frames, labels=labels)
     _STYLE_PROBE_CACHE = Path(fitted_path)
     if probe_path != _STYLE_PROBE_CACHE and _STYLE_PROBE_CACHE.is_file():
         probe_path.write_bytes(_STYLE_PROBE_CACHE.read_bytes())
@@ -134,6 +145,14 @@ def evaluate_for_spec(
     )
 
 
+def _val_prompt_texts(lora: LoraName, limit: int | None = 30) -> list[str]:
+    """Train-split prompts for agent gating (held-out reserved for final ``test`` eval)."""
+    from data.prompts import all_prompts
+
+    train = [p.text for p in all_prompts()[lora].train]
+    return train if limit is None else train[:limit]
+
+
 def _heldout_prompt_texts(lora: LoraName, limit: int | None = 30) -> list[str]:
     from data.prompts import all_prompts
 
@@ -160,7 +179,7 @@ class DispatchModalRunner:
         run_id = f"r{round_index}-{uuid.uuid4().hex[:8]}"
         out_dir = f"{self.out_root}/{run_id}"
         lora_path = train_job(spec, out_dir)
-        prompts = _heldout_prompt_texts(spec.lora)
+        prompts = _val_prompt_texts(spec.lora)
         persist = f"{out_dir}/probes"
         scores: list[Score] = []
         scores.extend(
@@ -192,6 +211,20 @@ class DispatchModalRunner:
                 )
             )
         except NotImplementedError:
-            pass
+            from common.types import Score
+
+            for i, _prompt in enumerate(parity_prompt_list):
+                for seed in self.val_seeds[:1]:
+                    scores.append(
+                        Score(
+                            run_id=run_id,
+                            model="student",
+                            split="val",
+                            metric="parity_psnr",
+                            prompt_id=str(i),
+                            seed=seed,
+                            value=0.0,
+                        )
+                    )
         hours = max((time.monotonic() - t0) / 3600.0, spec.est_h200_hours * 0.01)
         return lora_path, scores, hours

@@ -15,8 +15,9 @@ import subprocess
 from pathlib import Path
 
 FRAME_COUNT = 33
-WIDTH = 480
-HEIGHT = 832
+# SPEC: 480x832 is H480 x W832 (matches the 60x104 latent grid); WIDTH is the long side.
+WIDTH = 832
+HEIGHT = 480
 FPS = 16
 
 CAMERA_PATHS: dict[str, list[tuple[float, float, float, float, float, float]]] = {

@@ -5,6 +5,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from serve.lora_context import active_segment_tensors
 from serve.pool import AdapterPool
 
 
@@ -36,8 +37,8 @@ class MixedLoRALinear(nn.Module):
     def forward(
         self,
         x: torch.Tensor,
-        seg_starts: torch.Tensor,
-        seg_slots: torch.Tensor,
+        seg_starts: torch.Tensor | None = None,
+        seg_slots: torch.Tensor | None = None,
     ) -> torch.Tensor:
         """Args:
             x: ``[B, *, in_features]`` or ``[B, in_features]``.
@@ -54,6 +55,13 @@ class MixedLoRALinear(nn.Module):
             rows_per_batch = 1
         else:
             raise ValueError(f"MixedLoRALinear expects 2D or 3D input, got {x.dim()}D")
+
+        batch_rows = x.shape[0] if x.dim() >= 2 else 1
+        if seg_starts is None or seg_slots is None:
+            seg_starts, seg_slots = active_segment_tensors(
+                batch_rows,
+                device=x.device,
+            )
 
         y_flat = F.linear(x_flat, self.base.weight, self.base.bias)
 

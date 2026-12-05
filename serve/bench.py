@@ -9,6 +9,7 @@ from dataclasses import dataclass, field, asdict
 from typing import Any, Callable, Literal
 
 from serve.baselines import group_by_adapter, merge_and_swap
+from serve.loramux_layer import MixedLoRALinear
 from serve.pool import AdapterPool, adapter_id_from_path
 from serve.scheduler import (
     BatchKey,
@@ -194,10 +195,19 @@ class PeftMergeIntoBase:
         root = dit
         for name in module_names:
             mod = root.get_submodule(name)
-            if not isinstance(mod, nn.Linear):
+            if isinstance(mod, MixedLoRALinear):
+                linear = mod.base
+            elif isinstance(mod, nn.Linear):
+                linear = mod
+            else:
                 continue
-            self._linears[name] = mod
-            self._pristine[name] = mod.weight.detach().clone()
+            self._linears[name] = linear
+            self._pristine[name] = linear.weight.detach().clone()
+
+        if not self._linears:
+            raise NotImplementedError(
+                "merge_and_swap: no nn.Linear (or MixedLoRALinear.base) modules to merge into"
+            )
 
     def __call__(self, adapter_id: str) -> object:
         import torch
@@ -275,7 +285,7 @@ def run_benchmark(
     total_ms = warm_ms + measure_ms
     elapsed_ms = 0.0
     latencies_ms: list[float] = []
-    _reset_peak_vram()
+    measure_peak_reset = False
     merge_fn: PeftMergeIntoBase | None = None
     if config == "merge_and_swap":
         if simulate:
@@ -310,6 +320,9 @@ def run_benchmark(
 
     while elapsed_ms < total_ms:
         in_measure = elapsed_ms >= warm_ms
+        if in_measure and not measure_peak_reset:
+            _reset_peak_vram()
+            measure_peak_reset = True
         for chunk in range(workload.num_chunks):
             streams = apply_pending_stream_switches(streams, chunk)
             for st in streams:
@@ -331,6 +344,11 @@ def run_benchmark(
                 latencies_ms.append(chunk_ms)
             if elapsed_ms >= total_ms:
                 break
+        if not simulate:
+            rt_clear = _student_runtime(pool)
+            rt_clear.row_kvs.clear()
+        for st in streams:
+            st.chunk_index = 0
         if elapsed_ms >= total_ms:
             break
 

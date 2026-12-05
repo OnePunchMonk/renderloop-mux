@@ -11,6 +11,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 
+from serve.lora_context import lora_segment_context
 from serve.peft_remap import peft_lora_keys
 from serve.pool import AdapterPool
 from serve.scheduler import ScheduledBatch, StalenessPolicy, StreamState
@@ -59,6 +60,7 @@ class RowKV:
     crossattn_cache: list[dict[str, Any]]
     current_start_frame: int = 0
     latent_chunks: list[torch.Tensor] = field(default_factory=list)
+    noise_gen: torch.Generator | None = None
 
 
 @dataclass
@@ -186,13 +188,67 @@ class StudentRuntime:
 
 
 def rewind_kv_window(row: RowKV, *, window_frames: int, frame_seq_length: int = FRAME_SEQ_LENGTH) -> None:
-    """Staleness policy ``recompute``: drop the last KV window (rewind indices)."""
+    """Staleness policy ``recompute``: drop the last KV window (indices + tensor bytes)."""
     rewind_tokens = window_frames * frame_seq_length
     for block in row.kv_cache1:
         ge = int(block["global_end_index"].item())
         le = int(block["local_end_index"].item())
-        block["global_end_index"].fill_(max(0, ge - rewind_tokens))
-        block["local_end_index"].fill_(max(0, le - rewind_tokens))
+        new_ge = max(0, ge - rewind_tokens)
+        new_le = max(0, le - rewind_tokens)
+        if new_le < le:
+            block["k"][:, new_le:le].zero_()
+            block["v"][:, new_le:le].zero_()
+        block["global_end_index"].fill_(new_ge)
+        block["local_end_index"].fill_(new_le)
+    if row.latent_chunks:
+        row.latent_chunks.pop()
+    row.current_start_frame = max(0, row.current_start_frame - window_frames)
+
+
+def _row_noise_generator(row: RowKV, seed: int, device: torch.device) -> torch.Generator:
+    if row.noise_gen is None:
+        row.noise_gen = torch.Generator(device=device).manual_seed(seed)
+    return row.noise_gen
+
+
+def _cat_row_kv_caches(rows: list[RowKV]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    if not rows:
+        raise ValueError("_cat_row_kv_caches: empty rows")
+    kv_batch: list[dict[str, Any]] = []
+    cross_batch: list[dict[str, Any]] = []
+    for bi in range(NUM_TRANSFORMER_BLOCKS):
+        kv_batch.append(
+            {
+                "k": torch.cat([row.kv_cache1[bi]["k"] for row in rows], dim=0),
+                "v": torch.cat([row.kv_cache1[bi]["v"] for row in rows], dim=0),
+                "global_end_index": rows[0].kv_cache1[bi]["global_end_index"].clone(),
+                "local_end_index": rows[0].kv_cache1[bi]["local_end_index"].clone(),
+            }
+        )
+        cross_batch.append(
+            {
+                "k": torch.cat([row.crossattn_cache[bi]["k"] for row in rows], dim=0),
+                "v": torch.cat([row.crossattn_cache[bi]["v"] for row in rows], dim=0),
+                "is_init": rows[0].crossattn_cache[bi]["is_init"],
+            }
+        )
+    return kv_batch, cross_batch
+
+
+def _scatter_row_kv_caches(
+    rows: list[RowKV],
+    kv_batch: list[dict[str, Any]],
+    cross_batch: list[dict[str, Any]],
+) -> None:
+    for bi in range(NUM_TRANSFORMER_BLOCKS):
+        for ri, row in enumerate(rows):
+            row.kv_cache1[bi]["k"].copy_(kv_batch[bi]["k"][ri : ri + 1])
+            row.kv_cache1[bi]["v"].copy_(kv_batch[bi]["v"][ri : ri + 1])
+            row.kv_cache1[bi]["global_end_index"].copy_(kv_batch[bi]["global_end_index"])
+            row.kv_cache1[bi]["local_end_index"].copy_(kv_batch[bi]["local_end_index"])
+            row.crossattn_cache[bi]["k"].copy_(cross_batch[bi]["k"][ri : ri + 1])
+            row.crossattn_cache[bi]["v"].copy_(cross_batch[bi]["v"][ri : ri + 1])
+            row.crossattn_cache[bi]["is_init"] = cross_batch[bi]["is_init"]
 
 
 @torch.no_grad()
@@ -225,61 +281,81 @@ def forward_chunk_batch(
     steps_use = min(steps, runtime.denoising_step_list.numel())
     step_ids = runtime.denoising_step_list[:steps_use].to(device=device)
 
-    for st_idx, st in enumerate(streams):
-        row = runtime.row_kv(st.stream_id, 1, device, dtype)
-        g = torch.Generator(device=device).manual_seed(st.seed + st.chunk_index)
-        noisy_i = torch.randn(
-            1,
-            chunk_frames,
-            LATENT_C,
-            LATENT_H,
-            LATENT_W,
-            device=device,
-            dtype=dtype,
-            generator=g,
+    batch_size = len(streams)
+    rows = [runtime.row_kv(st.stream_id, 1, device, dtype) for st in streams]
+    noisy_parts: list[torch.Tensor] = []
+    for st, row in zip(streams, rows):
+        g = _row_noise_generator(row, st.seed, device)
+        noisy_parts.append(
+            torch.randn(
+                1,
+                chunk_frames,
+                LATENT_C,
+                LATENT_H,
+                LATENT_W,
+                device=device,
+                dtype=dtype,
+                generator=g,
+            )
         )
-        current_start = row.current_start_frame * runtime.frame_seq_length
+    noisy_i = torch.cat(noisy_parts, dim=0)
 
+    current_start = rows[0].current_start_frame * runtime.frame_seq_length
+    kv_batch, cross_batch = _cat_row_kv_caches(rows)
+
+    with lora_segment_context(scheduled.seg_starts, scheduled.seg_slots):
         for si, current_timestep in enumerate(step_ids):
-            timestep = torch.ones([1, chunk_frames], device=device, dtype=torch.int64) * int(
+            timestep = torch.ones([batch_size, chunk_frames], device=device, dtype=torch.int64) * int(
                 current_timestep.item()
             )
             if si < len(step_ids) - 1:
                 _, denoised = gen(
                     noisy_image_or_video=noisy_i,
-                    conditional_dict={k: v[st_idx : st_idx + 1] for k, v in cond.items()},
+                    conditional_dict=cond,
                     timestep=timestep,
-                    kv_cache=row.kv_cache1,
-                    crossattn_cache=row.crossattn_cache,
+                    kv_cache=kv_batch,
+                    crossattn_cache=cross_batch,
                     current_start=current_start,
                 )
                 next_t = step_ids[si + 1]
+                den_flat = denoised.flatten(0, 1)
+                noise_flat_parts: list[torch.Tensor] = []
+                offset = 0
+                for row in rows:
+                    g = row.noise_gen
+                    assert g is not None
+                    seg = den_flat[offset : offset + chunk_frames]
+                    noise_flat_parts.append(torch.randn_like(seg, generator=g))
+                    offset += chunk_frames
                 noisy_i = gen.scheduler.add_noise(
-                    denoised.flatten(0, 1),
-                    torch.randn_like(denoised.flatten(0, 1), generator=g),
-                    next_t * torch.ones([chunk_frames], device=device, dtype=torch.long),
+                    den_flat,
+                    torch.cat(noise_flat_parts, dim=0),
+                    next_t * torch.ones([batch_size * chunk_frames], device=device, dtype=torch.long),
                 ).unflatten(0, denoised.shape[:2])
             else:
                 _, denoised = gen(
                     noisy_image_or_video=noisy_i,
-                    conditional_dict={k: v[st_idx : st_idx + 1] for k, v in cond.items()},
+                    conditional_dict=cond,
                     timestep=timestep,
-                    kv_cache=row.kv_cache1,
-                    crossattn_cache=row.crossattn_cache,
+                    kv_cache=kv_batch,
+                    crossattn_cache=cross_batch,
                     current_start=current_start,
                 )
                 noisy_i = denoised
 
-        ctx_t = torch.ones_like(timestep) * runtime.context_noise
+        ctx_t = torch.ones([batch_size, chunk_frames], device=device, dtype=torch.int64) * runtime.context_noise
         gen(
             noisy_image_or_video=noisy_i,
-            conditional_dict={k: v[st_idx : st_idx + 1] for k, v in cond.items()},
+            conditional_dict=cond,
             timestep=ctx_t,
-            kv_cache=row.kv_cache1,
-            crossattn_cache=row.crossattn_cache,
+            kv_cache=kv_batch,
+            crossattn_cache=cross_batch,
             current_start=current_start,
         )
-        row.latent_chunks.append(noisy_i.detach().clone())
+
+    _scatter_row_kv_caches(rows, kv_batch, cross_batch)
+    for ri, row in enumerate(rows):
+        row.latent_chunks.append(noisy_i[ri : ri + 1].detach().clone())
         row.current_start_frame += chunk_frames
 
 
@@ -291,6 +367,7 @@ def generate_latents_clip(
     *,
     num_frames: int = 33,
     steps: int = 4,
+    pool_slot: int = -1,
 ) -> torch.Tensor:
     """Autoregressive latent rollout ``[1, T, C, H, W]``."""
     runtime.row_kvs.clear()
@@ -300,7 +377,14 @@ def generate_latents_clip(
             f"{runtime.num_frame_per_block} (pipeline/causal_inference.py:76)"
         )
     num_blocks = num_frames // runtime.num_frame_per_block
-    return _generate_latents_via_blocks(runtime, prompt, seed, num_blocks=num_blocks, steps=steps)
+    return _generate_latents_via_blocks(
+        runtime,
+        prompt,
+        seed,
+        num_blocks=num_blocks,
+        steps=steps,
+        pool_slot=pool_slot,
+    )
 
 
 def _generate_latents_via_blocks(
@@ -310,66 +394,78 @@ def _generate_latents_via_blocks(
     *,
     num_blocks: int,
     steps: int,
+    pool_slot: int = -1,
 ) -> torch.Tensor:
     device = torch.device("cuda")
     dtype = torch.bfloat16
-    g = torch.Generator(device=device).manual_seed(seed)
     cond = runtime.text_encoder(text_prompts=[prompt])
     row = runtime.row_kv(0, 1, device, dtype)
     chunks: list[torch.Tensor] = []
     step_ids = runtime.denoising_step_list[:steps].to(device=device)
-    for _ in range(num_blocks):
-        noisy_i = torch.randn(
-            1,
-            runtime.num_frame_per_block,
-            LATENT_C,
-            LATENT_H,
-            LATENT_W,
-            device=device,
-            dtype=dtype,
-            generator=g,
-        )
-        current_start = row.current_start_frame * runtime.frame_seq_length
-        for si, current_timestep in enumerate(step_ids):
-            timestep = torch.ones([1, runtime.num_frame_per_block], device=device, dtype=torch.int64) * int(
-                current_timestep.item()
+    if pool_slot >= 0:
+        seg_starts = torch.tensor([0, 1], dtype=torch.int64)
+        seg_slots = torch.tensor([pool_slot], dtype=torch.int64)
+        ctx_mgr = lora_segment_context(seg_starts, seg_slots)
+    else:
+        from contextlib import nullcontext
+
+        ctx_mgr = nullcontext()
+
+    with ctx_mgr:
+        for _ in range(num_blocks):
+            g = _row_noise_generator(row, seed, device)
+            noisy_i = torch.randn(
+                1,
+                runtime.num_frame_per_block,
+                LATENT_C,
+                LATENT_H,
+                LATENT_W,
+                device=device,
+                dtype=dtype,
+                generator=g,
             )
-            if si < len(step_ids) - 1:
-                _, denoised = runtime.generator(
-                    noisy_image_or_video=noisy_i,
-                    conditional_dict=cond,
-                    timestep=timestep,
-                    kv_cache=row.kv_cache1,
-                    crossattn_cache=row.crossattn_cache,
-                    current_start=current_start,
-                )
-                next_t = step_ids[si + 1]
-                noisy_i = runtime.generator.scheduler.add_noise(
-                    denoised.flatten(0, 1),
-                    torch.randn_like(denoised.flatten(0, 1), generator=g),
-                    next_t * torch.ones([runtime.num_frame_per_block], device=device, dtype=torch.long),
-                ).unflatten(0, denoised.shape[:2])
-            else:
-                _, denoised = runtime.generator(
-                    noisy_image_or_video=noisy_i,
-                    conditional_dict=cond,
-                    timestep=timestep,
-                    kv_cache=row.kv_cache1,
-                    crossattn_cache=row.crossattn_cache,
-                    current_start=current_start,
-                )
-                noisy_i = denoised
-        ctx_t = torch.ones_like(timestep) * runtime.context_noise
-        runtime.generator(
-            noisy_image_or_video=noisy_i,
-            conditional_dict=cond,
-            timestep=ctx_t,
-            kv_cache=row.kv_cache1,
-            crossattn_cache=row.crossattn_cache,
-            current_start=current_start,
-        )
-        chunks.append(noisy_i.detach())
-        row.current_start_frame += runtime.num_frame_per_block
+            current_start = row.current_start_frame * runtime.frame_seq_length
+            for si, current_timestep in enumerate(step_ids):
+                timestep = torch.ones(
+                    [1, runtime.num_frame_per_block], device=device, dtype=torch.int64
+                ) * int(current_timestep.item())
+                if si < len(step_ids) - 1:
+                    _, denoised = runtime.generator(
+                        noisy_image_or_video=noisy_i,
+                        conditional_dict=cond,
+                        timestep=timestep,
+                        kv_cache=row.kv_cache1,
+                        crossattn_cache=row.crossattn_cache,
+                        current_start=current_start,
+                    )
+                    next_t = step_ids[si + 1]
+                    noisy_i = runtime.generator.scheduler.add_noise(
+                        denoised.flatten(0, 1),
+                        torch.randn_like(denoised.flatten(0, 1), generator=g),
+                        next_t
+                        * torch.ones([runtime.num_frame_per_block], device=device, dtype=torch.long),
+                    ).unflatten(0, denoised.shape[:2])
+                else:
+                    _, denoised = runtime.generator(
+                        noisy_image_or_video=noisy_i,
+                        conditional_dict=cond,
+                        timestep=timestep,
+                        kv_cache=row.kv_cache1,
+                        crossattn_cache=row.crossattn_cache,
+                        current_start=current_start,
+                    )
+                    noisy_i = denoised
+            ctx_t = torch.ones_like(timestep) * runtime.context_noise
+            runtime.generator(
+                noisy_image_or_video=noisy_i,
+                conditional_dict=cond,
+                timestep=ctx_t,
+                kv_cache=row.kv_cache1,
+                crossattn_cache=row.crossattn_cache,
+                current_start=current_start,
+            )
+            chunks.append(noisy_i.detach())
+            row.current_start_frame += runtime.num_frame_per_block
     return torch.cat(chunks, dim=1)
 
 
