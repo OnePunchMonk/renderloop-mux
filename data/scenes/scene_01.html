@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<!-- Low-poly floating island. Driven by data/render.py via window.renderFrame(i). -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>html,body{margin:0;height:100%;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">
+{"imports": {"three": "https://unpkg.com/three@0.160.0/build/three.module.js"}}
+</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.Fog(0x87ceeb, 12, 30);
+
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 100);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.1));
+const sun = new THREE.DirectionalLight(0xfff2cc, 1.6);
+sun.position.set(5, 10, 4);
+scene.add(sun);
+
+const island = new THREE.Mesh(
+  new THREE.CylinderGeometry(3.2, 0.6, 2.2, 9),
+  new THREE.MeshLambertMaterial({ color: 0x7ec850, flatShading: true }));
+island.position.y = 0;
+scene.add(island);
+const rock = new THREE.Mesh(
+  new THREE.ConeGeometry(1.4, 2.6, 7),
+  new THREE.MeshLambertMaterial({ color: 0x8a6f55, flatShading: true }));
+rock.position.y = -2.2;
+scene.add(rock);
+
+const trunkMat = new THREE.MeshLambertMaterial({ color: 0x7a5230, flatShading: true });
+const leafMat = new THREE.MeshLambertMaterial({ color: 0x3f9e4d, flatShading: true });
+for (const [x, z, s] of [[-1.2, 0.4, 1.0], [1.0, -0.6, 1.2], [0.2, 1.2, 0.8]]) {
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 1.2, 6), trunkMat);
+  trunk.position.set(x, 1.7, z);
+  const leaves = new THREE.Mesh(new THREE.ConeGeometry(1.0 * s, 2.2 * s, 7), leafMat);
+  leaves.position.set(x, 3.1 * s + 0.8, z);
+  scene.add(trunk, leaves);
+}
+for (const [x, z] of [[-3.5, -2.5], [4.0, 1.5], [1.5, 4.2]]) {
+  const cloud = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(1.1, 0),
+    new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }));
+  cloud.position.set(x, 4.5 + Math.random() * 1.5, z);
+  scene.add(cloud);
+}
+
+let keyframes = [[0, 2.5, 6, 0, 1, 0]];
+window.setCameraPath = (keys) => { keyframes = keys.map(k => k.map(Number)); };
+window.renderFrame = (i) => {
+  const k = keyframes[Math.min(i, keyframes.length - 1)];
+  camera.position.set(k[0], k[1], k[2]);
+  camera.lookAt(k[3], k[4], k[5]);
+  renderer.render(scene, camera);
+  return renderer.domElement.toDataURL('image/png');
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<!-- Low-poly crystal cave. Driven by data/render.py via window.renderFrame(i). -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>html,body{margin:0;height:100%;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">
+{"imports": {"three": "https://unpkg.com/three@0.160.0/build/three.module.js"}}
+</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1026);
+scene.fog = new THREE.Fog(0x0b1026, 6, 22);
+
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 100);
+
+scene.add(new THREE.HemisphereLight(0x8899ff, 0x0a0a14, 0.7));
+const glow = new THREE.PointLight(0x66ccff, 30, 30);
+glow.position.set(0, 4, 2);
+scene.add(glow);
+
+const floor = new THREE.Mesh(
+  new THREE.CylinderGeometry(7, 8, 1.2, 10),
+  new THREE.MeshLambertMaterial({ color: 0x2a2f4a, flatShading: true }));
+floor.position.y = -0.6;
+scene.add(floor);
+
+const palette = [0x66ccff, 0xff66cc, 0x66ffcc, 0xcc99ff, 0xffcc66];
+let rng = 7;
+const rand = () => (rng = (rng * 16807) % 2147483647) / 2147483647;
+for (let i = 0; i < 14; i++) {
+  const h = 1.5 + rand() * 3.5;
+  const crystal = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.5 + rand() * 0.7, 0),
+    new THREE.MeshLambertMaterial({
+      color: palette[i % palette.length], flatShading: true,
+      emissive: palette[i % palette.length], emissiveIntensity: 0.55,
+    }));
+  const a = rand() * Math.PI * 2;
+  const r = 1.5 + rand() * 4.5;
+  crystal.position.set(Math.cos(a) * r, h / 2, Math.sin(a) * r);
+  crystal.scale.y = h;
+  crystal.rotation.y = rand() * Math.PI;
+  scene.add(crystal);
+}
+
+let keyframes = [[0, 2.5, 6, 0, 1, 0]];
+window.setCameraPath = (keys) => { keyframes = keys.map(k => k.map(Number)); };
+window.renderFrame = (i) => {
+  const k = keyframes[Math.min(i, keyframes.length - 1)];
+  camera.position.set(k[0], k[1], k[2]);
+  camera.lookAt(k[3], k[4], k[5]);
+  renderer.render(scene, camera);
+  return renderer.domElement.toDataURL('image/png');
+};
+</script>
+</body>
+</html>
