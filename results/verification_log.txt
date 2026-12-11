@@ -1,0 +1,17 @@
+RENDERLOOP-MUX v2 — CONSOLIDATED VERIFICATION LOG
+============================================================
+[PASS] 1. Full repo compiles 
+[PASS] 2. Pre-flight 8/8 gates 
+[PASS] 3. LoRA key remap (fix 09) 
+[PASS] 4. Prompt bank 60/60/90 (fix 07) 
+[PASS] 5. Scene split 24/6 (fix 05) 
+[PASS] 6. Day-1 data rendered (150 clips/4950 frames) — 4950 frames
+[PASS] 7. RANSAC RAFT reward (fix 04) 
+[PASS] 8. C1 gate + C2 transfer ratio 
+[PASS] 9. Offline eval results exist 
+[PASS] 10. Serving stack (segments + pool LRU) 
+[PASS] 11. Agent validator (no-GT guards) 
+[PASS] 12. Modal v2_app 7 e2e entrypoints (fix 02) 
+============================================================
+12/12 CHECKS PASSED
+GPU e2e (Days 2-6, H200): HELD — requires user authorization for ~$83/$55 Modal spend

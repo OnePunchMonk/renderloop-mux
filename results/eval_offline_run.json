@@ -1,0 +1,32 @@
+{
+  "note": "OFFLINE harness run on real rendered Day-1 data (procedural stand-in generations). GPU generation pending.",
+  "n_prompts": 60,
+  "style_summary": {
+    "entity_iou_mean": 1.0,
+    "layout_ssim_mean": 0.0
+  },
+  "vbench_summary": {
+    "subject_consistency": {
+      "mean": 0.5
+    },
+    "motion_smoothness": {
+      "mean": 0.9994706992144204
+    },
+    "imaging_quality": {
+      "mean": 0.5
+    },
+    "aesthetic_quality": {
+      "mean": 0.5
+    }
+  },
+  "camera": {
+    "direction_acc": 0.0,
+    "n": 0
+  },
+  "bootstrap_entity_iou": {
+    "mean_diff": 0.05000000000000003,
+    "ci_lo": 0.05000000000000003,
+    "ci_hi": 0.05000000000000003,
+    "pass_ci_gt_0": true
+  }
+}

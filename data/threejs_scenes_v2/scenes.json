@@ -1,0 +1,1095 @@
+{
+  "note": "30 LLM-authored low-poly Three.js scenes. Strict scene-level split: scenes 0-23 train, 24-29 held-out (zero geometry leakage into eval). Each scene renders 5 camera paths x 33 frames at 480x832, 16 fps = 150 clips total.",
+  "fps": 16,
+  "frames": 33,
+  "resolution": [
+    480,
+    832
+  ],
+  "scenes": [
+    {
+      "id": 0,
+      "name": "arena",
+      "split": "train",
+      "geometry": {
+        "type": "box_platform",
+        "dims": [
+          8,
+          1,
+          8
+        ],
+        "obstacles": [
+          "crate",
+          "crate",
+          "barrel"
+        ]
+      },
+      "sft_scene": true
+    },
+    {
+      "id": 1,
+      "name": "dungeon",
+      "split": "train",
+      "geometry": {
+        "type": "corridor",
+        "dims": [
+          12,
+          3,
+          4
+        ],
+        "obstacles": [
+          "pillar",
+          "torch"
+        ]
+      },
+      "sft_scene": true
+    },
+    {
+      "id": 2,
+      "name": "street",
+      "split": "train",
+      "geometry": {
+        "type": "urban_block",
+        "dims": [
+          16,
+          6,
+          10
+        ],
+        "obstacles": [
+          "door",
+          "lamp"
+        ]
+      },
+      "sft_scene": true
+    },
+    {
+      "id": 3,
+      "name": "forest",
+      "split": "train",
+      "geometry": {
+        "type": "terrain",
+        "dims": [
+          20,
+          4,
+          20
+        ],
+        "obstacles": [
+          "tree",
+          "tree",
+          "rock"
+        ]
+      },
+      "sft_scene": true
+    },
+    {
+      "id": 4,
+      "name": "meadow",
+      "split": "train",
+      "geometry": {
+        "type": "terrain",
+        "dims": [
+          18,
+          2,
+          18
+        ],
+        "obstacles": [
+          "bush",
+          "flower"
+        ]
+      },
+      "sft_scene": true
+    },
+    {
+      "id": 5,
+      "name": "alley",
+      "split": "train",
+      "geometry": {
+        "type": "corridor",
+        "dims": [
+          10,
+          5,
+          3
+        ],
+        "obstacles": [
+          "wall",
+          "bin"
+        ]
+      },
+      "sft_scene": true
+    },
+    {
+      "id": 6,
+      "name": "castle",
+      "split": "train",
+      "geometry": {
+        "type": "battlement",
+        "dims": [
+          14,
+          6,
+          6
+        ],
+        "obstacles": [
+          "turret"
+        ]
+      },
+      "sft_scene": true
+    },
+    {
+      "id": 7,
+      "name": "lab",
+      "split": "train",
+      "geometry": {
+        "type": "room",
+        "dims": [
+          10,
+          4,
+          10
+        ],
+        "obstacles": [
+          "console",
+          "drone"
+        ]
+      },
+      "sft_scene": true
+    },
+    {
+      "id": 8,
+      "name": "kitchen",
+      "split": "train",
+      "geometry": {
+        "type": "room",
+        "dims": [
+          8,
+          3,
+          8
+        ],
+        "obstacles": [
+          "fridge",
+          "counter"
+        ]
+      },
+      "sft_scene": true
+    },
+    {
+      "id": 9,
+      "name": "cave",
+      "split": "train",
+      "geometry": {
+        "type": "cavern",
+        "dims": [
+          16,
+          8,
+          16
+        ],
+        "obstacles": [
+          "stalagmite",
+          "rock"
+        ]
+      },
+      "sft_scene": true
+    },
+    {
+      "id": 10,
+      "name": "beach",
+      "split": "train",
+      "geometry": {
+        "type": "terrain",
+        "dims": [
+          24,
+          2,
+          12
+        ],
+        "obstacles": [
+          "umbrella",
+          "surfboard"
+        ]
+      },
+      "sft_scene": true
+    },
+    {
+      "id": 11,
+      "name": "rooftop",
+      "split": "train",
+      "geometry": {
+        "type": "roof",
+        "dims": [
+          12,
+          8,
+          12
+        ],
+        "obstacles": [
+          "antenna",
+          "vent"
+        ]
+      },
+      "sft_scene": true
+    },
+    {
+      "id": 12,
+      "name": "temple",
+      "split": "train",
+      "geometry": {
+        "type": "platform_gap",
+        "dims": [
+          10,
+          1,
+          10
+        ],
+        "obstacles": [
+          "pillar"
+        ]
+      },
+      "sft_scene": true
+    },
+    {
+      "id": 13,
+      "name": "arcade",
+      "split": "train",
+      "geometry": {
+        "type": "room",
+        "dims": [
+          12,
+          4,
+          8
+        ],
+        "obstacles": [
+          "claw_machine",
+          "cabinet"
+        ]
+      },
+      "sft_scene": true
+    },
+    {
+      "id": 14,
+      "name": "harbor",
+      "split": "train",
+      "geometry": {
+        "type": "dock",
+        "dims": [
+          18,
+          2,
+          8
+        ],
+        "obstacles": [
+          "hatch",
+          "crate"
+        ]
+      },
+      "sft_scene": true
+    },
+    {
+      "id": 15,
+      "name": "mountain",
+      "split": "train",
+      "geometry": {
+        "type": "cliff",
+        "dims": [
+          12,
+          10,
+          12
+        ],
+        "obstacles": [
+          "rock",
+          "ledge"
+        ]
+      },
+      "sft_scene": true
+    },
+    {
+      "id": 16,
+      "name": "garden",
+      "split": "train",
+      "geometry": {
+        "type": "terrain",
+        "dims": [
+          14,
+          2,
+          14
+        ],
+        "obstacles": [
+          "pond",
+          "bench"
+        ]
+      },
+      "sft_scene": true
+    },
+    {
+      "id": 17,
+      "name": "office",
+      "split": "train",
+      "geometry": {
+        "type": "room",
+        "dims": [
+          10,
+          3,
+          8
+        ],
+        "obstacles": [
+          "desk",
+          "window"
+        ]
+      },
+      "sft_scene": true
+    },
+    {
+      "id": 18,
+      "name": "stadium",
+      "split": "train",
+      "geometry": {
+        "type": "field",
+        "dims": [
+          20,
+          1,
+          12
+        ],
+        "obstacles": [
+          "hurdle",
+          "goal"
+        ]
+      },
+      "sft_scene": true
+    },
+    {
+      "id": 19,
+      "name": "spaceship",
+      "split": "train",
+      "geometry": {
+        "type": "corridor",
+        "dims": [
+          14,
+          3,
+          5
+        ],
+        "obstacles": [
+          "console",
+          "alien"
+        ]
+      },
+      "sft_scene": true
+    },
+    {
+      "id": 20,
+      "name": "farm",
+      "split": "train",
+      "geometry": {
+        "type": "barnyard",
+        "dims": [
+          16,
+          3,
+          12
+        ],
+        "obstacles": [
+          "barn_door",
+          "hay"
+        ]
+      },
+      "sft_scene": true
+    },
+    {
+      "id": 21,
+      "name": "desert",
+      "split": "train",
+      "geometry": {
+        "type": "dunes",
+        "dims": [
+          20,
+          4,
+          20
+        ],
+        "obstacles": [
+          "cactus",
+          "rock"
+        ]
+      },
+      "sft_scene": true
+    },
+    {
+      "id": 22,
+      "name": "city",
+      "split": "train",
+      "geometry": {
+        "type": "urban_block",
+        "dims": [
+          18,
+          8,
+          12
+        ],
+        "obstacles": [
+          "bench",
+          "lamp"
+        ]
+      },
+      "sft_scene": true
+    },
+    {
+      "id": 23,
+      "name": "subway",
+      "split": "train",
+      "geometry": {
+        "type": "station",
+        "dims": [
+          16,
+          4,
+          6
+        ],
+        "obstacles": [
+          "pillar",
+          "sign"
+        ]
+      },
+      "sft_scene": true
+    },
+    {
+      "id": 24,
+      "name": "pirate_ship",
+      "split": "held_out",
+      "geometry": {
+        "type": "deck",
+        "dims": [
+          14,
+          2,
+          6
+        ],
+        "obstacles": [
+          "mast",
+          "barrel"
+        ]
+      },
+      "sft_scene": true
+    },
+    {
+      "id": 25,
+      "name": "hospital",
+      "split": "held_out",
+      "geometry": {
+        "type": "ward",
+        "dims": [
+          12,
+          3,
+          8
+        ],
+        "obstacles": [
+          "bed",
+          "cart"
+        ]
+      },
+      "sft_scene": true
+    },
+    {
+      "id": 26,
+      "name": "airport",
+      "split": "held_out",
+      "geometry": {
+        "type": "terminal",
+        "dims": [
+          20,
+          5,
+          10
+        ],
+        "obstacles": [
+          "gate_door",
+          "seat"
+        ]
+      },
+      "sft_scene": true
+    },
+    {
+      "id": 27,
+      "name": "jungle",
+      "split": "held_out",
+      "geometry": {
+        "type": "terrain",
+        "dims": [
+          18,
+          6,
+          18
+        ],
+        "obstacles": [
+          "vine",
+          "tree"
+        ]
+      },
+      "sft_scene": true
+    },
+    {
+      "id": 28,
+      "name": "library",
+      "split": "held_out",
+      "geometry": {
+        "type": "room",
+        "dims": [
+          12,
+          4,
+          10
+        ],
+        "obstacles": [
+          "shelf",
+          "ladder"
+        ]
+      },
+      "sft_scene": true
+    },
+    {
+      "id": 29,
+      "name": "casino",
+      "split": "held_out",
+      "geometry": {
+        "type": "room",
+        "dims": [
+          14,
+          4,
+          10
+        ],
+        "obstacles": [
+          "table",
+          "slot_machine"
+        ]
+      },
+      "sft_scene": true
+    },
+    {
+      "id": 30,
+      "name": "dojo",
+      "split": "train",
+      "geometry": {
+        "type": "mat_room",
+        "dims": [
+          10,
+          3,
+          10
+        ],
+        "obstacles": [
+          "dummy",
+          "rack"
+        ]
+      },
+      "sft_scene": false
+    },
+    {
+      "id": 31,
+      "name": "school",
+      "split": "train",
+      "geometry": {
+        "type": "classroom",
+        "dims": [
+          12,
+          3,
+          9
+        ],
+        "obstacles": [
+          "desk",
+          "chalkboard"
+        ]
+      },
+      "sft_scene": false
+    },
+    {
+      "id": 32,
+      "name": "greenhouse",
+      "split": "train",
+      "geometry": {
+        "type": "glass_room",
+        "dims": [
+          12,
+          4,
+          8
+        ],
+        "obstacles": [
+          "plant",
+          "window"
+        ]
+      },
+      "sft_scene": false
+    },
+    {
+      "id": 33,
+      "name": "tundra",
+      "split": "train",
+      "geometry": {
+        "type": "ice_field",
+        "dims": [
+          16,
+          3,
+          16
+        ],
+        "obstacles": [
+          "ice_wall",
+          "snowdrift"
+        ]
+      },
+      "sft_scene": false
+    },
+    {
+      "id": 34,
+      "name": "market",
+      "split": "train",
+      "geometry": {
+        "type": "bazaar",
+        "dims": [
+          16,
+          3,
+          10
+        ],
+        "obstacles": [
+          "stall",
+          "crate"
+        ]
+      },
+      "sft_scene": false
+    },
+    {
+      "id": 35,
+      "name": "dock",
+      "split": "train",
+      "geometry": {
+        "type": "pier",
+        "dims": [
+          18,
+          2,
+          5
+        ],
+        "obstacles": [
+          "post",
+          "boat"
+        ]
+      },
+      "sft_scene": false
+    },
+    {
+      "id": 36,
+      "name": "circus",
+      "split": "train",
+      "geometry": {
+        "type": "big_top",
+        "dims": [
+          12,
+          6,
+          12
+        ],
+        "obstacles": [
+          "hoop",
+          "rope"
+        ]
+      },
+      "sft_scene": false
+    },
+    {
+      "id": 37,
+      "name": "gym",
+      "split": "train",
+      "geometry": {
+        "type": "room",
+        "dims": [
+          12,
+          4,
+          10
+        ],
+        "obstacles": [
+          "bag",
+          "mat"
+        ]
+      },
+      "sft_scene": false
+    },
+    {
+      "id": 38,
+      "name": "observatory",
+      "split": "train",
+      "geometry": {
+        "type": "dome",
+        "dims": [
+          10,
+          7,
+          10
+        ],
+        "obstacles": [
+          "telescope",
+          "dome_slit"
+        ]
+      },
+      "sft_scene": false
+    },
+    {
+      "id": 39,
+      "name": "volcano",
+      "split": "train",
+      "geometry": {
+        "type": "crater",
+        "dims": [
+          14,
+          6,
+          14
+        ],
+        "obstacles": [
+          "lava_rock",
+          "rim"
+        ]
+      },
+      "sft_scene": false
+    },
+    {
+      "id": 40,
+      "name": "playground",
+      "split": "train",
+      "geometry": {
+        "type": "yard",
+        "dims": [
+          12,
+          2,
+          12
+        ],
+        "obstacles": [
+          "slide",
+          "swing"
+        ]
+      },
+      "sft_scene": false
+    },
+    {
+      "id": 41,
+      "name": "train_station",
+      "split": "train",
+      "geometry": {
+        "type": "platform",
+        "dims": [
+          20,
+          3,
+          6
+        ],
+        "obstacles": [
+          "pillar",
+          "bench"
+        ]
+      },
+      "sft_scene": false
+    },
+    {
+      "id": 42,
+      "name": "reactor",
+      "split": "train",
+      "geometry": {
+        "type": "plant",
+        "dims": [
+          14,
+          8,
+          14
+        ],
+        "obstacles": [
+          "pipe",
+          "core"
+        ]
+      },
+      "sft_scene": false
+    },
+    {
+      "id": 43,
+      "name": "pet_shop",
+      "split": "train",
+      "geometry": {
+        "type": "room",
+        "dims": [
+          10,
+          3,
+          8
+        ],
+        "obstacles": [
+          "tank",
+          "cage"
+        ]
+      },
+      "sft_scene": false
+    },
+    {
+      "id": 44,
+      "name": "lighthouse",
+      "split": "train",
+      "geometry": {
+        "type": "tower",
+        "dims": [
+          6,
+          12,
+          6
+        ],
+        "obstacles": [
+          "lamp_room",
+          "stairs"
+        ]
+      },
+      "sft_scene": false
+    },
+    {
+      "id": 45,
+      "name": "swamp",
+      "split": "train",
+      "geometry": {
+        "type": "wetland",
+        "dims": [
+          18,
+          3,
+          14
+        ],
+        "obstacles": [
+          "cypress",
+          "pond"
+        ]
+      },
+      "sft_scene": false
+    },
+    {
+      "id": 46,
+      "name": "studio",
+      "split": "train",
+      "geometry": {
+        "type": "room",
+        "dims": [
+          10,
+          3,
+          8
+        ],
+        "obstacles": [
+          "canvas",
+          "easel"
+        ]
+      },
+      "sft_scene": false
+    },
+    {
+      "id": 47,
+      "name": "bridge",
+      "split": "train",
+      "geometry": {
+        "type": "span",
+        "dims": [
+          20,
+          5,
+          4
+        ],
+        "obstacles": [
+          "railing",
+          "pillar"
+        ]
+      },
+      "sft_scene": false
+    },
+    {
+      "id": 48,
+      "name": "colosseum",
+      "split": "train",
+      "geometry": {
+        "type": "arena_ring",
+        "dims": [
+          16,
+          6,
+          16
+        ],
+        "obstacles": [
+          "sand_pit",
+          "arch"
+        ]
+      },
+      "sft_scene": false
+    },
+    {
+      "id": 49,
+      "name": "bakery",
+      "split": "train",
+      "geometry": {
+        "type": "shop",
+        "dims": [
+          10,
+          3,
+          8
+        ],
+        "obstacles": [
+          "counter",
+          "oven"
+        ]
+      },
+      "sft_scene": false
+    },
+    {
+      "id": 50,
+      "name": "mall",
+      "split": "train",
+      "geometry": {
+        "type": "hall",
+        "dims": [
+          22,
+          4,
+          10
+        ],
+        "obstacles": [
+          "shutter",
+          "kiosk"
+        ]
+      },
+      "sft_scene": false
+    },
+    {
+      "id": 51,
+      "name": "reef",
+      "split": "train",
+      "geometry": {
+        "type": "underwater",
+        "dims": [
+          16,
+          6,
+          16
+        ],
+        "obstacles": [
+          "coral",
+          "rock"
+        ]
+      },
+      "sft_scene": false
+    },
+    {
+      "id": 52,
+      "name": "pier",
+      "split": "train",
+      "geometry": {
+        "type": "pier",
+        "dims": [
+          16,
+          2,
+          4
+        ],
+        "obstacles": [
+          "post",
+          "buoy"
+        ]
+      },
+      "sft_scene": false
+    },
+    {
+      "id": 53,
+      "name": "clock_tower",
+      "split": "train",
+      "geometry": {
+        "type": "tower",
+        "dims": [
+          6,
+          14,
+          6
+        ],
+        "obstacles": [
+          "bell",
+          "stairs"
+        ]
+      },
+      "sft_scene": false
+    },
+    {
+      "id": 54,
+      "name": "hedge_maze",
+      "split": "train",
+      "geometry": {
+        "type": "maze",
+        "dims": [
+          14,
+          3,
+          14
+        ],
+        "obstacles": [
+          "hedge",
+          "fountain"
+        ]
+      },
+      "sft_scene": false
+    },
+    {
+      "id": 55,
+      "name": "toybox",
+      "split": "train",
+      "geometry": {
+        "type": "room",
+        "dims": [
+          10,
+          3,
+          10
+        ],
+        "obstacles": [
+          "blocks",
+          "soldier"
+        ]
+      },
+      "sft_scene": false
+    },
+    {
+      "id": 56,
+      "name": "ruins",
+      "split": "train",
+      "geometry": {
+        "type": "ruin",
+        "dims": [
+          14,
+          5,
+          14
+        ],
+        "obstacles": [
+          "chest",
+          "column"
+        ]
+      },
+      "sft_scene": false
+    },
+    {
+      "id": 57,
+      "name": "village",
+      "split": "train",
+      "geometry": {
+        "type": "village",
+        "dims": [
+          18,
+          4,
+          14
+        ],
+        "obstacles": [
+          "house",
+          "well"
+        ]
+      },
+      "sft_scene": false
+    },
+    {
+      "id": 58,
+      "name": "tavern",
+      "split": "train",
+      "geometry": {
+        "type": "room",
+        "dims": [
+          12,
+          4,
+          9
+        ],
+        "obstacles": [
+          "table",
+          "bar"
+        ]
+      },
+      "sft_scene": false
+    },
+    {
+      "id": 59,
+      "name": "hangar",
+      "split": "train",
+      "geometry": {
+        "type": "hangar",
+        "dims": [
+          20,
+          8,
+          14
+        ],
+        "obstacles": [
+          "crate",
+          "plane"
+        ]
+      },
+      "sft_scene": false
+    }
+  ],
+  "scene_split": {
+    "train": 24,
+    "held_out": 6
+  }
+}
