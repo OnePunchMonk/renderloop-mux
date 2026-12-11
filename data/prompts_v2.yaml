@@ -1,0 +1,84 @@
+# RenderLoop-Mux v2 - prompt bank
+# 60 held-out prompts x 1 fixed seed each. NEVER visible to the agent or the skill evolver.
+seed: 1337
+
+styles: [realistic, low-poly, cel-shaded, voxel, watercolor, noir]
+unseen_eval_styles: [pixel-art, oil-painting]   # DPO held-out: unseen visual styles
+actions: [jump, attack, open_door, climb, crouch, throw]
+camera_commands:
+  pan_left:   [1, 0]
+  pan_right:  [-1, 0]
+  tilt_up:    [0, 1]
+  tilt_down:  [0, -1]
+  dolly_in:   [0, 0, 1]
+  dolly_out:  [0, 0, -1]
+
+# 30 LLM-authored Three.js scenes (see data/threejs_scenes/scenes.json).
+# Strict scene-level split: 24 train / 6 held-out (zero geometry leakage).
+scene_split: {train: 24, held_out: 6}
+
+# 150 camera-control prompts = 6 commands x 25 scenes (90 train / 60 held-out)
+camera_prompts: {train: 90, held_out: 60}
+
+# 60 held-out eval prompts (C1/C2), fixed seed 1337
+held_out_prompts:
+  - "low-poly arena: character jumps over a crate, bright daylight"
+  - "cel-shaded dungeon: character attacks with a sword"
+  - "realistic street: character opens a door and enters"
+  - "voxel forest: character climbs a tree"
+  - "watercolor meadow: character crouches behind a bush"
+  - "noir alley: character throws a ball at a wall"
+  - "low-poly castle: character jumps between battlements"
+  - "cel-shaded lab: character attacks a drone"
+  - "realistic kitchen: character opens a fridge"
+  - "voxel cave: character climbs a rock wall"
+  - "watercolor beach: character crouches in the surf"
+  - "noir rooftop: character throws a grappling hook"
+  - "low-poly temple: character jumps over a gap"
+  - "cel-shaded arcade: character attacks a claw machine"
+  - "realistic harbor: character opens a ship hatch"
+  - "voxel mountain: character climbs a cliff"
+  - "watercolor garden: character crouches by a pond"
+  - "noir office: character throws a paper plane"
+  - "low-poly stadium: character jumps over a hurdle"
+  - "cel-shaded spaceship: character attacks an alien"
+  - "realistic farm: character opens a barn door"
+  - "voxel desert: character climbs a dune"
+  - "watercolor city: character crouches on a bench"
+  - "noir subway: character throws a snowball"
+  - "low-poly pirate ship: character jumps onto the deck"
+  - "cel-shaded hospital: character attacks a skeleton"
+  - "realistic airport: character opens a gate door"
+  - "voxel jungle: character climbs a vine"
+  - "watercolor library: character crouches between shelves"
+  - "noir casino: character throws a dart"
+  - "low-poly dojo: character jumps over a training dummy"
+  - "cel-shaded school: character attacks a chalkboard monster"
+  - "realistic greenhouse: character opens a window"
+  - "voxel tundra: character climbs an ice wall"
+  - "watercolor market: character crouches behind a stall"
+  - "noir dock: character throws a fishing line"
+  - "low-poly circus: character jumps through a hoop"
+  - "cel-shaded gym: character attacks a punching bag"
+  - "realistic observatory: character opens the dome"
+  - "voxel volcano: character climbs the crater rim"
+  - "watercolor playground: character crouches on a slide"
+  - "noir train: character throws a suitcase"
+  - "low-poly reactor: character jumps across pipes"
+  - "cel-shaded pet shop: character attacks a fish tank"
+  - "realistic lighthouse: character opens the lamp room door"
+  - "voxel swamp: character climbs a cypress tree"
+  - "watercolor studio: character crouches behind a canvas"
+  - "noir bridge: character throws a coin into the river"
+  - "low-poly colosseum: character jumps over a sand pit"
+  - "cel-shaded bakery: character attacks a gingerbread man"
+  - "realistic mall: character opens a shop shutter"
+  - "voxel reef: character climbs coral"
+  - "watercolor pier: character crouches at the end of the dock"
+  - "noir clock tower: character throws a rock at the bell"
+  - "low-poly maze: character jumps a hedge"
+  - "cel-shaded toybox: character attacks a toy soldier"
+  - "pixel-art ruin (unseen style): character opens a chest"
+  - "oil-painting village (unseen style): character throws a bouquet"
+  - "voxel observatory: character jumps across floating platforms"
+  - "watercolor lighthouse (unseen style): character climbs the stairs"

@@ -16,11 +16,7 @@ def train(spec: JobSpec, out_dir: str) -> str:
     elif spec.method == "dpo":
         from train.dpo import train as _train
     elif spec.method == "grpo":
-        raise NotImplementedError(
-            "GRPO not wired yet: register train/grpo_reward_camera.camera_command_reward "
-            "in yifan123/flow_grpo scripts/train_wan2_1.py (see the TODO in "
-            "train/grpo_reward_camera.py) before dispatching spec.method='grpo'."
-        )
+        from train.grpo_reward_camera import train as _train
     else:
         raise ValueError(f"unknown method {spec.method!r}; expected 'sft' | 'dpo' | 'grpo'")
     return _train(spec, out_dir)
